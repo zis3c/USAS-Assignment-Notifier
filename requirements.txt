@@ -4,7 +4,7 @@ APScheduler==3.11.3
 python-dotenv==1.2.4
 SQLAlchemy[asyncio]==2.1.9
 aiosqlite==0.22.1
-cryptography==50.0.2
+cryptography==51.0.0
 psutil==7.2.2
 httpx==0.28.1
 beautifulsoup4==4.15.0
