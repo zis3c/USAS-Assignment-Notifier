@@ -1,0 +1,50 @@
+name: Deploy To Tencent Cloud
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: assignment-notifier-production-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deploy credentials
+        id: creds
+        env:
+          SSH_HOST: ${{ secrets.TENCENT_HOST }}
+          SSH_USER: ${{ secrets.TENCENT_USER }}
+          SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
+        run: |
+          if [ -n "$SSH_HOST" ] && [ -n "$SSH_USER" ] && [ -n "$SSH_KEY" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deploy secrets not configured; skipping deployment."
+          fi
+
+      - name: Deploy over SSH
+        if: steps.creds.outputs.ready == 'true'
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.TENCENT_HOST }}
+          username: ${{ secrets.TENCENT_USER }}
+          key: ${{ secrets.TENCENT_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd /opt/assignment-notifier
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+            . .venv/bin/activate
+            pip install -r requirements.txt
+            sudo -n /usr/bin/systemctl restart assignment-notifier
+            sudo -n /usr/bin/systemctl is-active --quiet assignment-notifier
